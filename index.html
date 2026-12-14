@@ -3254,7 +3254,8 @@ async function accessSettings(){
 
 // Pendaftaran mandiri tanpa Cloud Functions / Firebase Admin SDK.
 // Aplikasi Firebase sekunder mencegah sesi admin yang sedang login tertimpa saat membuat akun baru.
-let registrationApp=null;
+// Firebase app khusus pendaftaran; var diangkat ke awal scope agar aman dari temporal dead zone.
+var registrationApp = null;
 async function showRegistration(){
  $('authView').classList.add('hidden');$('registrationPanel').classList.remove('hidden');$('regMsg').textContent='';
  try{
