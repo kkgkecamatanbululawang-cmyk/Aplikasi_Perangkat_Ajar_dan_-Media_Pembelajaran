@@ -232,7 +232,51 @@ async function login(){
   msg.textContent='Gagal masuk: '+(friendly[code]||e.message||'Terjadi kesalahan tidak dikenal.')+(code?' ('+code+')':'');
  }finally{if(btn){btn.disabled=false;btn.textContent='Masuk ke GuruMaster'}}
 }
-async function resetPassword(){const email=$('loginEmail').value.trim();if(!email){$('authMsg').textContent='Masukkan email terlebih dahulu.';return}try{await auth.sendPasswordResetEmail(email);$('authMsg').textContent='Tautan reset password dikirim jika email terdaftar.'}catch(e){$('authMsg').textContent=e.message}}
+async function resetPassword(){
+ const emailInput=$('loginEmail');
+ const msg=$('authMsg');
+ const btn=document.querySelector('#authView button[onclick="resetPassword()"]');
+ const email=emailInput ? emailInput.value.trim() : '';
+ if(!msg)return;
+ msg.className='text-sm mt-4 text-rose-600';
+ if(!email){
+  msg.textContent='Masukkan alamat email akun terlebih dahulu, lalu klik Lupa password?';
+  if(emailInput)emailInput.focus();
+  return;
+ }
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){
+  msg.textContent='Format alamat email belum benar. Periksa kembali.';
+  if(emailInput)emailInput.focus();
+  return;
+ }
+ if(!auth || typeof auth.sendPasswordResetEmail!=='function'){
+  msg.textContent='Koneksi Firebase belum siap. Muat ulang halaman dan coba kembali.';
+  return;
+ }
+ if(btn){btn.disabled=true;btn.textContent='Mengirim tautan...'}
+ msg.className='text-sm mt-4 text-slate-600';
+ msg.textContent='Sedang meminta tautan reset password...';
+ try{
+  await auth.sendPasswordResetEmail(email);
+  msg.className='text-sm mt-4 text-emerald-700';
+  msg.textContent='Permintaan reset password berhasil diproses. Jika email terdaftar, tautan akan dikirim. Periksa Inbox, Spam, dan Semua Email.';
+ }catch(e){
+  const code=e && e.code ? e.code : '';
+  const messages={
+   'auth/invalid-email':'Format email tidak valid.',
+   'auth/user-not-found':'Email tersebut tidak ditemukan pada akun Firebase.',
+   'auth/user-disabled':'Akun dinonaktifkan. Hubungi administrator.',
+   'auth/too-many-requests':'Terlalu banyak permintaan. Tunggu beberapa menit sebelum mencoba lagi.',
+   'auth/network-request-failed':'Gagal terhubung ke Firebase. Periksa koneksi internet.',
+   'auth/operation-not-allowed':'Fitur reset password belum diizinkan pada konfigurasi Firebase.'
+  };
+  msg.className='text-sm mt-4 text-rose-600';
+  msg.textContent='Reset password gagal: '+(messages[code] || (e && e.message) || 'Terjadi kesalahan. Coba kembali.')+(code?' ('+code+')':'');
+ }finally{
+  if(btn){btn.disabled=false;btn.textContent='Lupa password?'}
+ }
+}
+window.resetPassword=resetPassword;
 async function logout(){document.body.classList.remove('ifp-mode');sessionStorage.removeItem('gm_gemini_api_key');await auth.signOut()}
 function isDistrict(){return profile.role==='district_admin'}function isSchoolAdmin(){return profile.role==='school_admin'}function isAdmin(){return isDistrict()||isSchoolAdmin()}
 const pages=[['dashboard','⌂','Dashboard'],['atp','☷','ATP dan Tujuan Pembelajaran'],['prota','▦','Program Tahunan'],['promes','▧','Program Semester'],['rpm','▤','RPM / Modul Ajar'],['media','▣','Media Pembelajaran'],['lkpd','▤','LKPD dan Bahan Ajar'],['assessment','✓','Asesmen dan Soal'],['ifp','▣','Mode IFP'],['mydocs','▤','Dokumen Saya']];
